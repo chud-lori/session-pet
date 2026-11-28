@@ -297,7 +297,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             let phases = Dictionary(uniqueKeysWithValues: sessions.map { ($0.path, $0.phase) })
-            let byPath = Dictionary(uniqueKeysWithValues: sessions.map { ($0.path, $0) })
+            func rank(_ p: String) -> Int { p == "input" ? 0 : (p == "stalled" ? 1 : 2) }
+            var transitioned: Set<String> = []
             var state = loadState()
             for (path, ph) in phases {
                 let prev = prevPhases[path]
@@ -313,7 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     view.alertUntil = now + 5
                     view.exciteUntil = now + 3  // visible even when muted
                     playSound(.input, state: state, now: now)
-                    if let s = byPath[path] { announce(s, phase: "input") }
+                    transitioned.insert(path)
                 } else if (prev == "working" || prev == "busy" || prev == "stalled")
                             && ph == "ready" {
                     // stalled counts too: a long-silent session that finally
@@ -321,7 +322,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     view.alertUntil = now + 5
                     view.exciteUntil = now + 3  // visible even when muted
                     playSound(.ready, state: state, now: now)
-                    if let s = byPath[path] { announce(s, phase: "ready") }
+                    transitioned.insert(path)
                     var bank = state["sessions"] as? [String: Any] ?? [:]
                     bank["window"] = ((bank["window"] as? NSNumber)?.intValue ?? 0) + 5
                     state["sessions"] = bank
@@ -329,6 +330,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             prevPhases = phases
+            // one callout per poll, picked like the marquee so the two agree
+            if let s = sessions.filter({ transitioned.contains($0.path) })
+                .min(by: { rank($0.phase) < rank($1.phase) }) {
+                announce(s, phase: s.phase)
+            }
             // pager pattern: while a needs-input session stays unacknowledged,
             // re-ping every 45s (max 3 extra) — one chime is easy to miss
             // under YouTube/music; acking the card or answering stops it
@@ -359,7 +365,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Touch Bar marquee: while something unacked needs you, scroll the
             // most urgent session (input > stalled > ready); clear when nothing
             // does. Kept in the poll block so it tracks state, not every frame.
-            func rank(_ p: String) -> Int { p == "input" ? 0 : (p == "stalled" ? 1 : 2) }
             let attn = sessions.filter {
                 ($0.phase == "input" || $0.phase == "stalled" || $0.phase == "ready")
                     && acked[$0.path] != ackKey($0)
