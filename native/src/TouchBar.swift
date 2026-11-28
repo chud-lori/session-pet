@@ -98,7 +98,11 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private var bar: NSTouchBar?
     private var presented = false
     private var current = ""
-    private let available = dfrSetPresence != nil   // private API actually there?
+    // the whole private path is usable: both C symbols AND every selector we perform
+    private let available = dfrSetPresence != nil
+        && (NSTouchBarItem.self as AnyObject).responds(to: NSSelectorFromString("addSystemTrayItem:"))
+        && (NSTouchBar.self as AnyObject).responds(
+            to: NSSelectorFromString("presentSystemModalTouchBar:systemTrayItemIdentifier:"))
 
     override init() {
         super.init()
@@ -119,9 +123,15 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         let btn = NSButton(title: "🐾", target: self, action: #selector(reveal))
         btn.bezelStyle = .rounded
         tray.view = btn
-        _ = (NSTouchBarItem.self as AnyObject).perform(
-            NSSelectorFromString("addSystemTrayItem:"), with: tray)
-        dfrSetPresence?(trayId.rawValue as NSString, true)
+        // re-checked: an unrecognized selector is an uncatchable ObjC exception at launch
+        let itemCls = NSTouchBarItem.self as AnyObject
+        let addSel = NSSelectorFromString("addSystemTrayItem:")
+        if itemCls.responds(to: addSel) {
+            _ = itemCls.perform(addSel, with: tray)
+            dfrSetPresence?(trayId.rawValue as NSString, true)
+        } else {
+            petLog("touchbar: addSystemTrayItem: missing — tray disabled")
+        }
     }
 
     func touchBar(_ touchBar: NSTouchBar,
