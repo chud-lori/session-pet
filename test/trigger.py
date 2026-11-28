@@ -17,7 +17,14 @@ The pet must be running (./pet). Each trigger is written first as a "working"
 session, then flipped to its target phase a few seconds later, so the phase
 TRANSITION fires the ding + bubble (the marquee shows any attention session
 regardless). The fake sessions live under a clearly-named test project and are
-removed on exit (Ctrl-C) or via `clean`.
+removed on exit (Ctrl-C, SIGTERM, terminal hangup) or via `clean`. A SIGKILL or
+crash skips that cleanup: run `test/trigger.py clean` to recover.
+
+The "permission" trigger appends to .state/events.jsonl. `clean` strips those
+lines only while no pet is running: the running pet tails that file by byte
+offset, and shrinking it under the pet would replay old notifications as fresh.
+Left in place they're inert (their transcript is gone) and the pet's own
+rotation bounds the file.
 
 Note: "stalled" is marquee-only by design — a stalled session has no ding/bubble.
 """
@@ -82,10 +89,34 @@ def _notify(transcript_path, message):
         f.write(line)
 
 
+def _pet_running():
+    return any(subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+               for name in ("SessionPet", "session-pet"))
+
+
+def _strip_events():
+    """Drop our own Notification lines from the spool (only safe with no pet tailing it)."""
+    if not EVENTS.exists() or _pet_running():
+        return
+    lines = EVENTS.read_text(errors="replace").splitlines(keepends=True)
+
+    def ours(line):
+        try:
+            return json.loads(line).get("transcript_path", "").startswith(str(PROJ))
+        except (ValueError, AttributeError):
+            return False
+
+    kept = [l for l in lines if not ours(l)]
+    if len(kept) != len(lines):
+        EVENTS.write_text("".join(kept))
+        print(f"stripped {len(lines) - len(kept)} test line(s) from {EVENTS.name}")
+
+
 def clean():
     if PROJ.exists():
         shutil.rmtree(PROJ)
         print(f"cleaned {PROJ}")
+    _strip_events()
 
 
 # --- the triggers -------------------------------------------------------------
@@ -133,15 +164,14 @@ def main():
         print(__doc__)
         sys.exit(2)
 
-    running = subprocess.run(["pgrep", "-x", "SessionPet"],
-                             capture_output=True).returncode == 0
-    if not running:
+    if not _pet_running():
         print("⚠️  pet is not running — start it with ./pet, then re-run this.\n")
 
-    # clean up no matter how we exit: normal return, Ctrl-C, or a kill
+    # clean up on normal return, Ctrl-C, kill, or a closed terminal (not SIGKILL)
     atexit.register(clean)
     signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(0))
     clean()   # start from a clean slate
 
     try:
