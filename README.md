@@ -66,6 +66,13 @@ until you acknowledge it — motion catches the eye with the volume off.
 blinking red = needs you. **Wandering:** the pet takes short strolls along
 your screen; wherever you drag it or it walks to becomes its new home.
 
+**Speech bubble and Touch Bar (macOS):** a short callout pops above the pet
+when a session needs permission, needs a decision, or finishes. On a Mac with
+a Touch Bar, the most urgent unacknowledged session also scrolls across it
+with its last message; clicking the pet dismisses it until something new needs
+you. The Touch Bar uses a private macOS API and switches itself off if that
+API is missing.
+
 ## Session phases
 
 Both providers are normalized to one set of phases, and the phase is what the

@@ -30,7 +30,9 @@ next launch and added to the species picker. No rebuild, no export step.
   wider maps auto-scale down to the 16px footprint.
 - Malformed files (bad JSON, missing or empty `rows`) are skipped, never
   fatal. Run with `SESSION_PET_LOG=1` to see what got skipped.
-- `sprites/example-slime.json` ships as a working template.
+- `sprites/example-slime.json` ships as a working template, next to four
+  cat recolors (Kuro, Miso, Tora, Pumpkin) generated from the built-in cat by
+  `python3 native/gen_cats.py`.
 
 Built-in sprites live in `native/assets.json`, which is the **source of
 truth** for both platforms. It is generated from the legacy Python pixel

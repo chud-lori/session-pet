@@ -103,6 +103,7 @@ swiftc -O native/src/*.swift -o native/SessionPet
 ./native/SessionPet --scan-once      # one JSON line per session, then exit
 ./native/SessionPet --jump <text>    # resolve a session and jump to it
 ./test/run.sh                        # phase-classification tests
+./test/trigger.py all                # drive the RUNNING pet through each alert
 
 # Linux
 python3 linux/core.py --once         # one snapshot, pretty-printed
@@ -111,7 +112,10 @@ cd linux/face && cargo run -- 6      # face at scale 6 (needs a display)
 ```
 
 `SESSION_PET_HOME` points the scanners at a fixture home instead of `$HOME`
-(this is what the test harness uses). `SESSION_PET_ROOT` overrides where
+(this is what the test harness uses). `test/trigger.py` is the exception: it
+writes fake sessions into the real `~/.claude/projects` so the running pet
+reacts, and removes them on exit; after a hard kill, `test/trigger.py clean`
+does the same. `SESSION_PET_ROOT` overrides where
 state, sounds and sprites are read from. `SESSION_PET_LOG=1` writes
 diagnostics to `/tmp/session-pet.log` and `/tmp/session-pet-core.log`.
 

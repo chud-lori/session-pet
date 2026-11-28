@@ -551,6 +551,16 @@
         panel settings.
       </p>
 
+      <h3>Speech bubble and Touch Bar (macOS)</h3>
+      <p class="note">
+        A short callout pops above the pet when a session needs permission,
+        needs a decision, or finishes. On a Mac with a Touch Bar, the most
+        urgent unacknowledged session also scrolls across it with its last
+        message; clicking the pet dismisses it until something new needs you.
+        The Touch Bar uses a private macOS API and switches itself off if that
+        API is missing.
+      </p>
+
       <h3>Jump to terminal</h3>
       <p class="note">
         Clicking a session card raises the terminal running it, with no hook
@@ -682,7 +692,9 @@
         export step. The species key is the filename stem, and a pack whose key
         matches a built-in replaces that sprite. Malformed files are skipped
         rather than fatal. <code>sprites/example-slime.json</code> ships as a
-        working template.
+        working template, next to four cat recolors (Kuro, Miso, Tora,
+        Pumpkin) generated from the built-in cat by
+        <code>python3 native/gen_cats.py</code>.
       </p>
       <div class="codeblock"><pre>
 {"name": "Slimey", "emoji": "&#x1F9FC;",
